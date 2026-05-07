@@ -1,0 +1,23 @@
+"""
+utils/logger.py
+Rich-based structured logger used across all agents.
+"""
+from __future__ import annotations
+
+import logging
+from rich.logging import RichHandler
+from rich.console import Console
+
+console = Console()
+
+def get_logger(name: str) -> logging.Logger:
+    """Return a named logger with Rich formatting."""
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(message)s",
+        datefmt="[%X]",
+        handlers=[RichHandler(console=console, rich_tracebacks=True, markup=True)],
+    )
+    logger = logging.getLogger(name)
+    logger.setLevel(logging.INFO)
+    return logger
