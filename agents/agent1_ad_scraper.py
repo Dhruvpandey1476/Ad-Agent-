@@ -8,7 +8,7 @@ and returns the top performing ads from the last 30 days.
 from __future__ import annotations
 
 from crewai import Agent, Task
-from langchain_openai import ChatOpenAI
+from crewai.llm import LLM
 
 from config import settings
 from tools import MetaAdScraperTool
@@ -18,10 +18,11 @@ logger = get_logger("agent1")
 
 
 def build_agent() -> Agent:
-    llm = ChatOpenAI(
-        model=settings.OPENROUTER_MODEL,
+    # Use CrewAI's LLM wrapper with litellm provider format for OpenRouter
+    llm = LLM(
+        model=f"openrouter/{settings.OPENROUTER_MODEL}",
         api_key=settings.OPENROUTER_API_KEY,
-        base_url=settings.OPENROUTER_BASE_URL,
+        api_base=settings.OPENROUTER_BASE_URL,
     )
     
     return Agent(

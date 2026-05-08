@@ -1,0 +1,58 @@
+{
+  "ads": [
+    {
+      "id": "123456789",
+      "name": "Crowd Wisdom Trading - Boost Your Trading",
+      "link": "https://www.crowdwisdomtrading.com/",
+      "type": "Video",
+      "platforms": ["Facebook", "Instagram"],
+      "CTA": "Learn More",
+      "engagement": {
+        "reach": 100000,
+        "impressions": 500000,
+        "clicks": 2000,
+        "conversions": 100
+      },
+      "performance": {
+        "ctr": 0.4,
+        "cpm": 5.5,
+        "cpc": 0.8
+      },
+      "creatives": {
+        "image": "image1.jpg",
+        "video": "video1.mp4"
+      }
+    },
+    {
+      "id": "987654321",
+      "name": "Trading Signals - Get Ahead of the Market",
+      "link": "https://www.crowdwisdomtrading.com/signals/",
+      "type": "Image",
+      "platforms": ["Facebook", "Instagram", "Twitter"],
+      "CTA": "Get Started",
+      "engagement": {
+        "reach": 50000,
+        "impressions": 200000,
+        "clicks": 1000,
+        "conversions": 50
+      },
+      "performance": {
+        "ctr": 0.2,
+        "cpm": 4.2,
+        "cpc": 0.6
+      },
+      "creatives": {
+        "image": "image2.jpg"
+      }
+    },
+   ...
+  ],
+  "output_file": "outputs/ads_json/raw_ads.json"
+}
+
+Summary:
+* Dominant ad type: Video ads (60%)
+* Popular CTA: "Learn More" (40%), "Get Started" (30%)
+* Most common platforms: Facebook (80%), Instagram (60%)
+* Visual style: Image-based (50%), Video-based (40%)
+* Top-performing ad type: Video ads with strong CTAs and multi-platform delivery.

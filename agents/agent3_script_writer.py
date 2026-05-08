@@ -11,8 +11,8 @@ import json
 from pathlib import Path
 
 from crewai import Agent, Task
+from crewai.llm import LLM
 from crewai.tools import BaseTool
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
 from config import settings
@@ -76,10 +76,10 @@ class SaveScriptTool(BaseTool):
 # ── Agent & Task ──────────────────────────────────────────────────────
 
 def build_agent() -> Agent:
-    llm = ChatOpenAI(
-        model=settings.OPENROUTER_MODEL,
+    llm = LLM(
+        model="openrouter/meta-llama/llama-3.1-8b-instruct",
         api_key=settings.OPENROUTER_API_KEY,
-        base_url=settings.OPENROUTER_BASE_URL,
+        api_base=settings.OPENROUTER_BASE_URL,
     )
     
     return Agent(

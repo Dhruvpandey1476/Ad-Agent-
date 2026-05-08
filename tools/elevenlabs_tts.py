@@ -1,12 +1,13 @@
 """
 tools/elevenlabs_tts.py
 
-CrewAI-compatible tool that converts an ad script to speech using
-ElevenLabs' free-tier text-to-speech API and saves the MP3.
+CrewAI-compatible tool that converts an ad script to speech.
+Primary: ElevenLabs API.  Fallback: Google TTS (gTTS) - free, no API key.
 """
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 from typing import Type
@@ -37,7 +38,8 @@ class TTSInput(BaseModel):
 class ElevenLabsTTSTool(BaseTool):
     name: str = "elevenlabs_tts"
     description: str = (
-        "Converts ad script text to a realistic voiceover MP3 using ElevenLabs. "
+        "Converts ad script text to a realistic voiceover MP3. "
+        "Uses ElevenLabs if available, otherwise falls back to Google TTS. "
         "Returns the path to the generated audio file."
     )
     args_schema: Type[BaseModel] = TTSInput
@@ -49,26 +51,49 @@ class ElevenLabsTTSTool(BaseTool):
         voice_id: str | None = None,
     ) -> str:
         voice_id = voice_id or settings.ELEVENLABS_VOICE_ID
-
-        if not settings.ELEVENLABS_API_KEY:
-            logger.warning("No ELEVENLABS_API_KEY – generating placeholder audio manifest.")
-            return self._placeholder_manifest(script_text, output_filename)
-
         output_path = settings.VIDEOS_DIR / output_filename
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
+        # Clean script text - remove scene markers and visual directions
+        clean_text = self._clean_script(script_text)
+
+        # Try ElevenLabs first
+        if settings.ELEVENLABS_API_KEY:
+            try:
+                audio_bytes = self._synthesize_elevenlabs(clean_text, voice_id)
+                output_path.write_bytes(audio_bytes)
+                print(f"[TTS] ElevenLabs voiceover saved -> {output_path} "
+                      f"({len(audio_bytes):,} bytes)")
+                return json.dumps({"status": "success", "audio_path": str(output_path)})
+            except Exception as exc:
+                print(f"[TTS] ElevenLabs failed: {exc}")
+                print("[TTS] Falling back to Google TTS...")
+
+        # Fallback: Google TTS (free, no API key needed)
         try:
-            audio_bytes = self._synthesize(script_text, voice_id)
-            output_path.write_bytes(audio_bytes)
-            logger.info(f"[green]✓ Voiceover saved →[/] {output_path} "
-                        f"({len(audio_bytes):,} bytes)")
+            self._synthesize_gtts(clean_text, output_path)
+            file_size = output_path.stat().st_size
+            print(f"[TTS] Google TTS voiceover saved -> {output_path} "
+                  f"({file_size:,} bytes)")
             return json.dumps({"status": "success", "audio_path": str(output_path)})
         except Exception as exc:
-            logger.error(f"ElevenLabs TTS failed: {exc}")
-            return self._placeholder_manifest(script_text, output_filename)
+            print(f"[TTS] Google TTS also failed: {exc}")
+            return json.dumps({
+                "status": "error",
+                "error": str(exc),
+                "audio_path": str(output_path),
+            })
 
-    @retry(max_attempts=3, delay_seconds=2.0, exceptions=(requests.RequestException,))
-    def _synthesize(self, text: str, voice_id: str) -> bytes:
+    @staticmethod
+    def _clean_script(text: str) -> str:
+        """Remove [SCENE X] markers and (visual directions) from script."""
+        text = re.sub(r"\[SCENE\s*\d+\]", "", text)
+        text = re.sub(r"\([^)]+\)", "", text)
+        text = re.sub(r"\s+", " ", text).strip()
+        return text
+
+    @retry(max_attempts=2, delay_seconds=2.0, exceptions=(requests.RequestException,))
+    def _synthesize_elevenlabs(self, text: str, voice_id: str) -> bytes:
         url = f"{settings.ELEVENLABS_BASE_URL}/text-to-speech/{voice_id}"
         headers = {
             "xi-api-key": settings.ELEVENLABS_API_KEY,
@@ -77,7 +102,7 @@ class ElevenLabsTTSTool(BaseTool):
         }
         payload = {
             "text": text,
-            "model_id": "eleven_monolingual_v1",  # free tier model
+            "model_id": "eleven_flash_v2_5",
             "voice_settings": {
                 "stability": 0.5,
                 "similarity_boost": 0.75,
@@ -85,20 +110,21 @@ class ElevenLabsTTSTool(BaseTool):
         }
         resp = requests.post(url, json=payload, headers=headers, timeout=60)
         if resp.status_code == 429:
-            logger.warning("ElevenLabs rate limit – waiting 10s …")
+            print("[TTS] ElevenLabs rate limit - waiting 10s...")
             time.sleep(10)
             resp = requests.post(url, json=payload, headers=headers, timeout=60)
         resp.raise_for_status()
+
+        ct = resp.headers.get("content-type", "")
+        if "audio" not in ct:
+            raise RuntimeError(f"ElevenLabs returned non-audio response: {resp.text[:300]}")
+
         return resp.content
 
     @staticmethod
-    def _placeholder_manifest(script_text: str, filename: str) -> str:
-        """Return a manifest so the next agent can still generate the Remotion config."""
-        path = settings.VIDEOS_DIR / filename
-        manifest = {
-            "status": "placeholder",
-            "note": "ElevenLabs API key not set – add ELEVENLABS_API_KEY to .env to generate real audio.",
-            "audio_path": str(path),
-            "script_text": script_text,
-        }
-        return json.dumps(manifest, indent=2)
+    def _synthesize_gtts(text: str, output_path: Path) -> None:
+        """Generate speech using Google TTS (free, no API key)."""
+        from gtts import gTTS
+
+        tts = gTTS(text=text, lang="en", slow=False)
+        tts.save(str(output_path))

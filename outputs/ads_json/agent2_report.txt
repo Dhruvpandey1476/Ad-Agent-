@@ -1,0 +1,67 @@
+{
+    "pain_points": [
+        "loss of money",
+        "missing out on profitable trades",
+        "feeling overwhelmed by market volatility",
+        "struggling to make consistent profits",
+        "doubts about trading abilities"
+    ],
+    "emotional_triggers": [
+        "FOMO",
+        "greed",
+        "hope",
+        "fear",
+        "desperation"
+    ],
+    "hooks": [
+        "Unlock the secrets to consistent profits",
+        "Discover the hidden patterns in the market",
+        "Transform your trading from a gamble to a science",
+        "Maximize your returns with our expert strategies",
+        "Say goodbye to losses and hello to consistent gains"
+    ],
+    "persuasion_frameworks": [
+        "PAS (Problem-Agitate-Solve)",
+        "AIDA (Attention, Interest, Desire, Action)",
+        "Before/After",
+        "Social proof"
+    ],
+    "cta_patterns": [
+        "Learn More",
+        "Get Started",
+        "Unlock Now",
+        "Discover More",
+        "Book a Consultation"
+    ],
+    "visual_patterns": [
+        {
+            "patterns": [
+                "high-contrast color schemes",
+                "energetic and dynamic imagery",
+                "use of arrows and other visual cues to direct attention"
+            ],
+            "impressions": [
+                "80%",
+                "90%",
+                "95%"
+            ]
+        },
+        {
+            "patterns": [
+                "professional and polished visuals",
+                "use of whitespace and clean design",
+                "emphasis on text-heavy content"
+            ],
+            "impressions": [
+                "75%",
+                "85%",
+                "90%"
+            ]
+        }
+    ],
+    "top_3_ad_concepts": [
+        "Consistent Profits Through Proven Strategies",
+        "Transform Your Trading with Expert Guidance",
+        "Unlock the Secrets to Consistent Gains"
+    ]
+}

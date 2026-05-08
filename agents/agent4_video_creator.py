@@ -2,8 +2,8 @@
 agents/agent4_video_creator.py
 
 Agent 4 – Video Production Orchestrator
-Loads the ad script, generates the ElevenLabs voiceover, and builds
-the complete Remotion video project with subtitles.
+Loads the ad script, generates the ElevenLabs voiceover, and renders
+a real MP4 video using moviepy (pure Python – no Node.js needed).
 """
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ import json
 from pathlib import Path
 
 from crewai import Agent, Task
+from crewai.llm import LLM
 from crewai.tools import BaseTool
-from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
 from config import settings
-from tools import ElevenLabsTTSTool, RemotionBuilderTool
+from tools import ElevenLabsTTSTool, VideoRendererTool
 from utils import get_logger, load_json
 
 logger = get_logger("agent4")
@@ -47,10 +47,10 @@ class LoadScriptTool(BaseTool):
 # ── Agent & Task ──────────────────────────────────────────────────────
 
 def build_agent() -> Agent:
-    llm = ChatOpenAI(
-        model=settings.OPENROUTER_MODEL,
+    llm = LLM(
+        model="openrouter/meta-llama/llama-3.1-8b-instruct",
         api_key=settings.OPENROUTER_API_KEY,
-        base_url=settings.OPENROUTER_BASE_URL,
+        api_base=settings.OPENROUTER_BASE_URL,
     )
     
     return Agent(
@@ -58,18 +58,18 @@ def build_agent() -> Agent:
         goal=(
             "Produce a professional 60-second video ad for CrowdWisdomTrading by: "
             "(1) generating a voiceover with ElevenLabs, "
-            "(2) building a Remotion video project with animated subtitles and scene transitions."
+            "(2) rendering a real MP4 video with animated text, transitions, and voiceover."
         ),
         backstory=(
             "You are a creative director with expertise in short-form video advertising. "
             "You bridge the gap between copywriting and video production, knowing exactly "
-            "how to translate a script into a visually compelling ad. You are familiar with "
-            "programmatic video generation using React/Remotion."
+            "how to translate a script into a visually compelling ad. You use Python-based "
+            "video rendering to produce broadcast-ready MP4 files."
         ),
         tools=[
             LoadScriptTool(),
             ElevenLabsTTSTool(),
-            RemotionBuilderTool(),
+            VideoRendererTool(),
         ],
         llm=llm,
         verbose=True,
@@ -82,26 +82,29 @@ def build_task(agent: Agent, agent3_output: str = "") -> Task:
     return Task(
         description=(
             "Produce the final 60-second video ad assets for CrowdWisdomTrading.\n\n"
-            "Steps in order:\n"
-            "1. Load the ad script using load_ad_script tool\n"
-            "   - Extract: script text, headline, and CTA\n\n"
-            "2. Generate voiceover using elevenlabs_tts tool:\n"
-            "   - Pass the full script text\n"
-            "   - Save as 'voiceover.mp3'\n"
-            "   - Note the audio_path from the result\n\n"
-            "3. Build the Remotion video project using remotion_builder tool:\n"
-            "   - Pass the script_text, audio_path from step 2, headline, and CTA\n"
-            "   - Use brand_color '#00D4AA' (CrowdWisdomTrading teal)\n\n"
-            "4. Report back:\n"
-            "   - Confirm all files were created\n"
-            "   - Provide the exact render command to generate the final MP4\n"
-            "   - List what was created and where\n\n"
-            f"Context from Agent 3: {agent3_output[:200] if agent3_output else 'See ad_script.json'}"
+            "CRITICAL: Use tools ONLY in this EXACT sequence. Do NOT reuse the same action input.\n\n"
+            "Step 1: Load the ad script\n"
+            "  Tool: load_ad_script\n"
+            "  Input: {\"file_path\": \"outputs/scripts/ad_script.json\"}\n"
+            "  Extract: script text, headline, CTA\n\n"
+            "Step 2: Generate voiceover MP3\n"
+            "  Tool: elevenlabs_tts\n"
+            "  Input: {\"script_text\": \"[the full script]\", \"output_filename\": \"voiceover.mp3\"}\n"
+            "  Note: This produces outputs/videos/voiceover.mp3\n\n"
+            "Step 3: Render the MP4 video\n"
+            "  Tool: video_renderer\n"
+            "  Input: {\"script_text\": \"[the script]\", \"audio_path\": \"outputs/videos/voiceover.mp3\", \"headline\": \"[headline]\", \"cta\": \"[cta]\", \"brand_color\": \"#00D4AA\"}\n"
+            "  Expected output: Real MP4 video at outputs/videos/ad_output.mp4\n\n"
+            "IMPORTANT:\n"
+            "- If any tool fails, STILL continue with demo/placeholder data\n"
+            "- Never repeat the exact same action input twice\n"
+            "- Always use full file paths starting with 'outputs/'\n"
+            "- Output a final summary of created files"
         ),
         expected_output=(
             "Confirmation that the voiceover MP3 was generated (or placeholder created) and "
-            "the Remotion project was fully built. Include the exact npm/npx command to render "
-            "the final MP4, the project directory path, and a list of all files created."
+            "the MP4 video was rendered. Include the video file path, file size, "
+            "and a list of all files created."
         ),
         agent=agent,
         output_file=str(settings.VIDEOS_DIR / "agent4_report.txt"),
